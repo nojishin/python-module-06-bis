@@ -34,7 +34,7 @@ class DataProcessor(ABC):
 
     def total(self) -> int:
         # _next_rank equals the number of items already output
-        return self._next_rank + len(self._queue)
+        return self._next_rank + self.remaining()
 
 
 class NumericProcessor(DataProcessor):
@@ -113,7 +113,7 @@ class DataStream:
                 if proc.validate(element):
                     proc.ingest(element)
                     break
-            else:
+            else:  # no processor accepted the element
                 print(
                     "DataStream error - "
                     f"Can't process element in stream: {element}",
@@ -145,7 +145,7 @@ def main() -> None:
     data_stream.register_processor(numeric_processor)
     print()
 
-    data = [
+    batch = [
         "Hello world",
         [3.14, -1, 2.71],
         [
@@ -153,13 +153,13 @@ def main() -> None:
                 "log_level": "WARNING",
                 "log_message": "Telnet access! Use ssh instead",
             },
-            {"log_level": "INFO", "log_message": "User wil isconnected"},
+            {"log_level": "INFO", "log_message": "User wil is connected"},
         ],
         42,
         ["Hi", "five"],
     ]
-    print(f"Send first batch of data on stream: {data}")
-    data_stream.process_stream(data)
+    print(f"Send first batch of data on stream: {batch}")
+    data_stream.process_stream(batch)
     data_stream.print_processors_stats()
     print()
 
@@ -169,7 +169,7 @@ def main() -> None:
     data_stream.register_processor(text_processor)
     data_stream.register_processor(log_processor)
     print("Send the same batch again")
-    data_stream.process_stream(data)
+    data_stream.process_stream(batch)
     data_stream.print_processors_stats()
     print()
 
