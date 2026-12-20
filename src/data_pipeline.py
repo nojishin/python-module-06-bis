@@ -140,10 +140,10 @@ class JsonExportPlugin:
         return "".join(self._escape_char(char) for char in value)
 
     def process_output(self, data: list[tuple[int, str]]) -> None:
-        print("JSON Output:")
         items = ", ".join(
             f'"item_{rank}": "{self._escape(value)}"' for rank, value in data
         )
+        print("JSON Output:")
         print("{" + items + "}")
 
 
