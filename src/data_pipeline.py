@@ -105,6 +105,17 @@ class ExportPlugin(Protocol):
         pass
 
 
+class CsvExportPlugin:
+    def process_output(self, data: list[tuple[int, str]]) -> None:
+        print("CSV Output:")
+        print(",".join(value for _, value in data))
+
+
+class JsonExportPlugin:
+    def process_output(self, data: list[tuple[int, str]]) -> None:
+        pass
+
+
 class DataStream:
     def __init__(self) -> None:
         self._processors: list[DataProcessor] = []
@@ -143,7 +154,7 @@ class DataStream:
 
 
 def main() -> None:
-    print("=== Code Nexus - Data Stream ===")
+    print("=== Code Nexus - Data Pipeline ===")
     print()
 
     print("Initialize Data Stream...")
@@ -151,9 +162,9 @@ def main() -> None:
     data_stream.print_processors_stats()
     print()
 
-    print("Registering Numeric Processor")
-    numeric_processor = NumericProcessor()
-    data_stream.register_processor(numeric_processor)
+    print("Registering Processors")
+    for proc in (NumericProcessor(), TextProcessor(), LogProcessor()):
+        data_stream.register_processor(proc)
     print()
 
     batch = [
@@ -171,29 +182,17 @@ def main() -> None:
     ]
     print(f"Send first batch of data on stream: {batch}")
     data_stream.process_stream(batch)
+    print()
+
     data_stream.print_processors_stats()
     print()
 
-    print("Registering other data processors")
-    text_processor = TextProcessor()
-    log_processor = LogProcessor()
-    data_stream.register_processor(text_processor)
-    data_stream.register_processor(log_processor)
-    print("Send the same batch again")
-    data_stream.process_stream(batch)
-    data_stream.print_processors_stats()
+    print("Send 3 processed data from each processor to a CSV plugin:")
+    data_stream.output_pipeline(3, CsvExportPlugin())
     print()
 
-    print(
-        "Consume some elements from the data processors: "
-        "Numeric 3, Text 2, Log 1",
-    )
-    for _ in range(3):
-        numeric_processor.output()
-    for _ in range(2):
-        text_processor.output()
-    log_processor.output()
     data_stream.print_processors_stats()
+    print()
 
 
 if __name__ == "__main__":
