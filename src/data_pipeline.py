@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, Protocol
 
 
 class DataProcessor(ABC):
@@ -100,6 +100,11 @@ class LogProcessor(DataProcessor):
             self._queue.append(": ".join(data.values()))
 
 
+class ExportPlugin(Protocol):
+    def process_output(self, data: list[tuple[int, str]]) -> None:
+        pass
+
+
 class DataStream:
     def __init__(self) -> None:
         self._processors: list[DataProcessor] = []
@@ -129,6 +134,12 @@ class DataStream:
                 f"{proc.name}: total {proc.total()} items processed, "
                 f"remaining {proc.remaining()} on processor",
             )
+
+    def output_pipeline(self, nb: int, plugin: ExportPlugin) -> None:
+        for proc in self._processors:
+            count = min(nb, proc.remaining())
+            data = [proc.output() for _ in range(count)]
+            plugin.process_output(data)
 
 
 def main() -> None:
