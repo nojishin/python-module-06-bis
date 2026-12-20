@@ -177,6 +177,12 @@ def main() -> None:
         "Consume some elements from the data processors: "
         "Numeric 3, Text 2, Log 1",
     )
+    for _ in range(3):
+        numeric_processor.output()
+    for _ in range(2):
+        text_processor.output()
+    log_processor.output()
+    data_stream.print_processors_stats()
 
 
 if __name__ == "__main__":
