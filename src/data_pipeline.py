@@ -133,7 +133,7 @@ class JsonExportPlugin:
     def _escape_char(self, char: str) -> str:
         if char in JSON_ESCAPES:
             return JSON_ESCAPES[char]
-        if char <= "\x1f":
+        if char <= "\x1f":  # other control characters (U+0000 to U+001F)
             return f"\\u{ord(char):04x}"
         return char
 
