@@ -118,7 +118,9 @@ class CsvExportPlugin:
 
 class JsonExportPlugin:
     def process_output(self, data: list[tuple[int, str]]) -> None:
-        pass
+        print("JSON Output:")
+        items = ", ".join(f'"item_{rank}": "{value}"' for rank, value in data)
+        print("{" + items + "}")
 
 
 class DataStream:
@@ -172,7 +174,7 @@ def main() -> None:
         data_stream.register_processor(proc)
     print()
 
-    batch = [
+    first_batch = [
         "Hello world",
         [3.14, -1, 2.71],
         [
@@ -185,8 +187,8 @@ def main() -> None:
         42,
         ["Hi", "five"],
     ]
-    print(f"Send first batch of data on stream: {batch}")
-    data_stream.process_stream(batch)
+    print(f"Send first batch of data on stream: {first_batch}")
+    data_stream.process_stream(first_batch)
     print()
 
     data_stream.print_processors_stats()
@@ -198,6 +200,32 @@ def main() -> None:
 
     data_stream.print_processors_stats()
     print()
+
+    second_batch = [
+        21,
+        ["I love AI", "LLMs are wonderful", "Stay healthy"],
+        [
+            {"log_level": "ERROR", "log_message": "500 server crash"},
+            {
+                "log_level": "NOTICE",
+                "log_message": "Certificate expires in 10 days",
+            },
+        ],
+        [32, 42, 64, 84, 128, 168],
+        "World hello",
+    ]
+    print(f"Send another batch of data: {second_batch}")
+    data_stream.process_stream(second_batch)
+    print()
+
+    data_stream.print_processors_stats()
+    print()
+
+    print("Send 5 processed data from each processor to a JSON plugin:")
+    data_stream.output_pipeline(5, JsonExportPlugin())
+    print()
+
+    data_stream.print_processors_stats()
 
 
 if __name__ == "__main__":
