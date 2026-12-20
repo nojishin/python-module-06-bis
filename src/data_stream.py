@@ -7,6 +7,11 @@ class DataProcessor(ABC):
         self._queue: list[str] = []
         self._next_rank = 0
 
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        pass
+
     @abstractmethod
     def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
         pass
@@ -24,8 +29,17 @@ class DataProcessor(ABC):
         self._next_rank += 1
         return rank, item
 
+    def remaining(self) -> int:
+        return len(self._queue)
+
+    def total(self) -> int:
+        # _next_rank equals the number of items already output
+        return self._next_rank + len(self._queue)
+
 
 class NumericProcessor(DataProcessor):
+    name = "Numeric Processor"
+
     def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
         if isinstance(data, list):
             return all(isinstance(x, (int, float)) for x in data)
@@ -46,6 +60,8 @@ class NumericProcessor(DataProcessor):
 
 
 class TextProcessor(DataProcessor):
+    name = "Text Processor"
+
     def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
         if isinstance(data, list):
             return all(isinstance(x, str) for x in data)
@@ -62,6 +78,8 @@ class TextProcessor(DataProcessor):
 
 
 class LogProcessor(DataProcessor):
+    name = "Log Processor"
+
     def _is_log(self, item: object) -> bool:
         return isinstance(item, dict) and all(
             isinstance(k, str) and isinstance(v, str) for k, v in item.items()
@@ -106,15 +124,18 @@ class DataStream:
         if not self._processors:
             print("No processor found, no data")
             return
-        # for proc in self._processors:
-
+        for proc in self._processors:
+            print(
+                f"{proc.name}: total {proc.total()} items processed, "
+                f"remaining {proc.remaining()} on processor",
+            )
 
 
 def main() -> None:
     print("=== Code Nexus - Data Stream ===")
     print()
 
-    print("Initialize Data Stream..")
+    print("Initialize Data Stream...")
     data_stream = DataStream()
     data_stream.print_processors_stats()
     print()
