@@ -112,8 +112,10 @@ class CsvExportPlugin:
         return value
 
     def process_output(self, data: list[tuple[int, str]]) -> None:
+        line = ",".join(self._escape(value) for _, value in data)
+        line.encode("utf-8")  # raises UnicodeEncodeError on lone surrogates
         print("CSV Output:")
-        print(",".join(self._escape(value) for _, value in data))
+        print(line)
 
 
 JSON_ESCAPES = {
