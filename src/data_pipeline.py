@@ -106,9 +106,14 @@ class ExportPlugin(Protocol):
 
 
 class CsvExportPlugin:
+    def _escape(self, value: str) -> str:
+        if any(char in value for char in ',"\r\n'):
+            return '"' + value.replace('"', '""') + '"'
+        return value
+
     def process_output(self, data: list[tuple[int, str]]) -> None:
         print("CSV Output:")
-        print(",".join(value for _, value in data))
+        print(",".join(self._escape(value) for _, value in data))
 
 
 class JsonExportPlugin:
