@@ -116,10 +116,34 @@ class CsvExportPlugin:
         print(",".join(self._escape(value) for _, value in data))
 
 
+JSON_ESCAPES = {
+    '"': '\\"',
+    "\\": "\\\\",
+    "\b": "\\b",
+    "\f": "\\f",
+    "\n": "\\n",
+    "\r": "\\r",
+    "\t": "\\t",
+}
+
+
 class JsonExportPlugin:
+    def _escape_char(self, char: str) -> str:
+        if char in JSON_ESCAPES:
+            return JSON_ESCAPES[char]
+        if char <= "\x1f":
+            return f"\\u{ord(char):04x}"
+        return char
+
+    def _escape(self, value: str) -> str:
+        value.encode("utf-8")  # raises UnicodeEncodeError on lone surrogates
+        return "".join(self._escape_char(char) for char in value)
+
     def process_output(self, data: list[tuple[int, str]]) -> None:
         print("JSON Output:")
-        items = ", ".join(f'"item_{rank}": "{value}"' for rank, value in data)
+        items = ", ".join(
+            f'"item_{rank}": "{self._escape(value)}"' for rank, value in data
+        )
         print("{" + items + "}")
 
 
