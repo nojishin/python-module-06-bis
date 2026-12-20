@@ -1,0 +1,189 @@
+from abc import ABC, abstractmethod
+from typing import Any
+
+
+class DataProcessor(ABC):
+    def __init__(self) -> None:
+        self._queue: list[str] = []
+        self._next_rank = 0
+
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        pass
+
+    @abstractmethod
+    def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
+        pass
+
+    @abstractmethod
+    def ingest(self, data: Any) -> None:  # noqa: ANN401 - subclasses narrow it
+        pass
+
+    def output(self) -> tuple[int, str]:
+        if not self._queue:
+            msg = "No data to output"
+            raise IndexError(msg)
+        item = self._queue.pop(0)
+        rank = self._next_rank
+        self._next_rank += 1
+        return rank, item
+
+    def remaining(self) -> int:
+        return len(self._queue)
+
+    def total(self) -> int:
+        # _next_rank equals the number of items already output
+        return self._next_rank + self.remaining()
+
+
+class NumericProcessor(DataProcessor):
+    name = "Numeric Processor"
+
+    def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
+        if isinstance(data, list):
+            return all(isinstance(x, (int, float)) for x in data)
+        return isinstance(data, (int, float))
+
+    # PYI041: subject requires both int and float
+    def ingest(
+        self,
+        data: int | float | list[int | float],  # noqa: PYI041
+    ) -> None:
+        if not self.validate(data):
+            msg = "Improper numeric data"
+            raise TypeError(msg)
+        if isinstance(data, list):
+            self._queue.extend(str(x) for x in data)
+        else:
+            self._queue.append(str(data))
+
+
+class TextProcessor(DataProcessor):
+    name = "Text Processor"
+
+    def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
+        if isinstance(data, list):
+            return all(isinstance(x, str) for x in data)
+        return isinstance(data, str)
+
+    def ingest(self, data: str | list[str]) -> None:
+        if not self.validate(data):
+            msg = "Improper text data"
+            raise TypeError(msg)
+        if isinstance(data, list):
+            self._queue.extend(data)
+        else:
+            self._queue.append(data)
+
+
+class LogProcessor(DataProcessor):
+    name = "Log Processor"
+
+    def _is_log(self, item: object) -> bool:
+        return isinstance(item, dict) and all(
+            isinstance(k, str) and isinstance(v, str) for k, v in item.items()
+        )
+
+    def validate(self, data: Any) -> bool:  # noqa: ANN401 - accepts any input
+        if isinstance(data, list):
+            return all(self._is_log(x) for x in data)
+        return self._is_log(data)
+
+    def ingest(self, data: dict[str, str] | list[dict[str, str]]) -> None:
+        if not self.validate(data):
+            msg = "Improper log data"
+            raise TypeError(msg)
+        if isinstance(data, list):
+            self._queue.extend(": ".join(x.values()) for x in data)
+        else:
+            self._queue.append(": ".join(data.values()))
+
+
+class DataStream:
+    def __init__(self) -> None:
+        self._processors: list[DataProcessor] = []
+
+    def register_processor(self, proc: DataProcessor) -> None:
+        self._processors.append(proc)
+
+    def process_stream(self, stream: list[Any]) -> None:
+        for element in stream:
+            for proc in self._processors:
+                if proc.validate(element):
+                    proc.ingest(element)
+                    break
+            else:  # no processor accepted the element
+                print(
+                    "DataStream error - "
+                    f"Can't process element in stream: {element}",
+                )
+
+    def print_processors_stats(self) -> None:
+        print("== DataStream statistics ==")
+        if not self._processors:
+            print("No processor found, no data")
+            return
+        for proc in self._processors:
+            print(
+                f"{proc.name}: total {proc.total()} items processed, "
+                f"remaining {proc.remaining()} on processor",
+            )
+
+
+def main() -> None:
+    print("=== Code Nexus - Data Stream ===")
+    print()
+
+    print("Initialize Data Stream...")
+    data_stream = DataStream()
+    data_stream.print_processors_stats()
+    print()
+
+    print("Registering Numeric Processor")
+    numeric_processor = NumericProcessor()
+    data_stream.register_processor(numeric_processor)
+    print()
+
+    batch = [
+        "Hello world",
+        [3.14, -1, 2.71],
+        [
+            {
+                "log_level": "WARNING",
+                "log_message": "Telnet access! Use ssh instead",
+            },
+            {"log_level": "INFO", "log_message": "User wil is connected"},
+        ],
+        42,
+        ["Hi", "five"],
+    ]
+    print(f"Send first batch of data on stream: {batch}")
+    data_stream.process_stream(batch)
+    data_stream.print_processors_stats()
+    print()
+
+    print("Registering other data processors")
+    text_processor = TextProcessor()
+    log_processor = LogProcessor()
+    data_stream.register_processor(text_processor)
+    data_stream.register_processor(log_processor)
+    print("Send the same batch again")
+    data_stream.process_stream(batch)
+    data_stream.print_processors_stats()
+    print()
+
+    print(
+        "Consume some elements from the data processors: "
+        "Numeric 3, Text 2, Log 1",
+    )
+    for _ in range(3):
+        numeric_processor.output()
+    for _ in range(2):
+        text_processor.output()
+    log_processor.output()
+    data_stream.print_processors_stats()
+
+
+if __name__ == "__main__":
+    main()
