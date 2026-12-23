@@ -13,6 +13,11 @@ class InvalidStrategyError(Exception):
 
 
 class BattleStrategy(ABC):
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        pass
+
     @abstractmethod
     def is_valid(self, creature: Creature) -> bool:
         pass
@@ -23,6 +28,8 @@ class BattleStrategy(ABC):
 
 
 class NormalStrategy(BattleStrategy):
+    name = "Normal"
+
     # ARG002: every creature is valid for this strategy
     def is_valid(self, creature: Creature) -> bool:  # noqa: ARG002
         return True
@@ -32,6 +39,8 @@ class NormalStrategy(BattleStrategy):
 
 
 class AggressiveStrategy(BattleStrategy):
+    name = "Aggressive"
+
     def is_valid(self, creature: Creature) -> bool:
         return isinstance(creature, TransformCapability)
 
